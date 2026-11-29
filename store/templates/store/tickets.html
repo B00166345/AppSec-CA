@@ -8,7 +8,7 @@
     <form method="post">{% csrf_token %}
       {% for field in form %}
         <div class="field">
-          <label>{{ field.label }}</label>
+          {{ field.label_tag }}
           {{ field }}
           {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
         </div>
@@ -21,7 +21,7 @@
     {% for ticket in tickets %}
       <div class="ticket">
         <div class="ticket-head">
-          <strong>#{{ ticket.pk }} {{ ticket.subject }}</strong>
+          <strong><a href="{% url 'ticket_detail' ticket.pk %}">#{{ ticket.pk }} {{ ticket.subject }}</a></strong>
           <span class="status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
         </div>
         <p>{{ ticket.message }}</p>

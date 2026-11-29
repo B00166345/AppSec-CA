@@ -1,0 +1,29 @@
+{% extends "store/base.html" %}
+{% block title %}Receipt #{{ order.pk }} · MangoShop{% endblock %}
+{% block content %}
+<div class="receipt-toolbar shop-section-heading">
+  <p class="shop-back">
+    {% if order.user_id %}<a href="{% url 'orders' %}">← Back to orders</a>
+    {% else %}<a href="{% url 'home' %}">← Back to catalog</a>{% endif %}
+  </p>
+  <button type="button" class="btn btn-small shop-primary" data-print-receipt hidden>Print receipt</button>
+  <noscript>Use your browser’s print command to print or save this receipt.</noscript>
+</div>
+<article class="shop-panel receipt" aria-labelledby="receipt-heading">
+  <p class="receipt-shop-name">Mango Shop</p>
+  <h1 class="page-title" id="receipt-heading">Order receipt #{{ order.pk }}</h1>
+  <p><time datetime="{{ order.created_at|date:'c' }}">{{ order.created_at|date:"j F Y, H:i" }}</time> · {% if order.user_id %}{{ user.get_username }}{% else %}Guest order{% endif %}</p>
+  <table class="receipt-table">
+    <caption class="screen-reader-only">Items in order {{ order.pk }}</caption>
+    <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Subtotal</th></tr></thead>
+    <tbody>
+      {% for item in order.items.all %}
+        <tr>
+          <th scope="row">{{ item.product_name }}</th><td>{{ item.quantity }}</td><td>€{{ item.price }}</td><td>€{{ item.subtotal }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="3">Total</th><td>€{{ order.total }}</td></tr></tfoot>
+  </table>
+</article>
+{% endblock %}

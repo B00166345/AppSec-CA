@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'compare_update' product.pk %}" class="compare-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <input type="hidden" name="intent" value="{% if product.pk in compare_ids %}remove{% else %}add{% endif %}">
+  <button class="btn btn-small shop-secondary" type="submit" aria-label="Compare {{ product.name }}"
+          aria-pressed="{% if product.pk in compare_ids %}true{% else %}false{% endif %}">
+    {% if product.pk in compare_ids %}Comparing{% else %}Compare{% endif %}
+  </button>
+</form>

@@ -1,0 +1,18 @@
+<section data-cart-preview-content aria-label="Products in your cart">
+  {% if items %}
+    <ul class="preview-items">
+      {% for item in items %}
+        <li>
+          <span class="preview-art" aria-hidden="true">{{ item.product.emoji }}</span>
+          <span><a href="{% url 'product_detail' item.product.pk %}">{{ item.product.name }}</a><small>{{ item.qty }} × €{{ item.product.current_price }}</small></span>
+          <strong>€{{ item.subtotal }}</strong>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="cart-total"><span>Total</span><strong>€{{ total }}</strong></div>
+    <a class="btn shop-primary" href="{% url 'cart' %}">View full cart</a>
+  {% else %}
+    <p>Your cart is empty.</p>
+    <a class="btn shop-primary" href="{% url 'home' %}">Browse products</a>
+  {% endif %}
+</section>

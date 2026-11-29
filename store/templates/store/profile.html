@@ -4,6 +4,13 @@
 <div class="auth-card">
   <h1>👤 Your profile</h1>
   <p class="muted">Signed in as <strong>{{ user.username }}</strong> · member since {{ user.date_joined|date:"M Y" }}</p>
+  <div class="profile-links">
+    <a href="{% url 'account_dashboard' %}">Account dashboard</a>
+    <a href="{% url 'orders' %}">Orders ({{ stats.orders }})</a>
+    <a href="{% url 'wishlist' %}">Wishlist ({{ wishlist_count }})</a>
+    <a href="{% url 'tickets' %}">Tickets ({{ stats.tickets }})</a>
+    <a href="{% url 'forum_bookmarks' %}">Saved threads</a>
+  </div>
   <form method="post">{% csrf_token %}
     {% for field in form %}
       <div class="field">

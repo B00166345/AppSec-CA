@@ -1,0 +1,38 @@
+{% extends "store/base.html" %}
+{% block title %}Ticket #{{ ticket.pk }} · Mango Shop{% endblock %}
+{% block content %}
+<p class="shop-back"><a href="{% url 'tickets' %}">← Back to support tickets</a></p>
+<header class="shop-panel community-reading">
+  <p class="community-meta">Ticket #{{ ticket.pk }} · {{ ticket.created_at|date:"j M Y, H:i" }}</p>
+  <h1>{{ ticket.subject }}</h1>
+  <div class="shop-actions">
+    <span class="status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+    <form method="post" action="{% url 'ticket_status' ticket.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-small shop-secondary" type="submit" name="status" value="{% if ticket.status == 'open' %}closed{% else %}open{% endif %}">{% if ticket.status == 'open' %}Close ticket{% else %}Reopen ticket{% endif %}</button>
+    </form>
+  </div>
+</header>
+<section class="shop-section community-thread" aria-labelledby="ticket-conversation">
+  <h2 class="section-title" id="ticket-conversation">Conversation</h2>
+  <div class="thread-list">
+    <article class="shop-panel reply-card">
+      <p class="community-meta"><strong>You</strong> · {{ ticket.created_at|date:"j M Y, H:i" }}</p>
+      <div class="community-prose">{{ ticket.message|linebreaks }}</div>
+    </article>
+    {% for message in replies %}
+      <article class="shop-panel reply-card{% if message.from_support %} support-reply{% endif %}">
+        <p class="community-meta"><strong>{% if message.from_support %}Mango Shop support{% else %}You{% endif %}</strong> · {{ message.created_at|date:"j M Y, H:i" }}</p>
+        <div class="community-prose">{{ message.body|linebreaks }}</div>
+      </article>
+    {% endfor %}
+  </div>
+  {% if ticket.status == "open" %}
+    <form class="shop-panel community-form" method="post">
+      {% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      <button class="btn shop-primary" type="submit">Send follow-up</button>
+    </form>
+  {% else %}<p class="shop-panel reply-box">Reopen this ticket to send a follow-up.</p>{% endif %}
+</section>
+{% endblock %}

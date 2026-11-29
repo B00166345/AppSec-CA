@@ -1,0 +1,8 @@
+<article class="shop-panel thread-card">
+  <div>
+    <p class="community-meta">{{ thread.get_topic_display }}{% if thread.pinned %} · Pinned{% endif %}{% if thread.locked %} · Closed{% endif %}</p>
+    <h3><a href="{% url 'forum_thread' thread.pk %}">{{ thread.title }}</a></h3>
+    <p class="community-meta">{% if thread.author %}{{ thread.author.get_username }}{% else %}Community{% endif %} · <time datetime="{{ thread.last_activity|date:'c' }}">{{ thread.last_activity|date:"j M Y" }}</time></p>
+  </div>
+  <span class="thread-count">{{ thread.reply_count }} repl{{ thread.reply_count|pluralize:"y,ies" }}</span>
+</article>

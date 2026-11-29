@@ -1,0 +1,57 @@
+{% extends "store/base.html" %}
+{% block title %}Orders · MangoShop{% endblock %}
+{% block content %}
+<h1 class="page-title">Your orders</h1>
+<form method="get" class="community-filters shop-panel">
+  <label for="order-query">Search by order number or product
+    <input type="search" id="order-query" name="q" maxlength="120" value="{{ order_query }}">
+  </label>
+  <label for="order-period">Date range
+    <select id="order-period" name="period">
+      <option value="">All orders</option>
+      {% for value, label in periods %}<option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-small shop-primary" type="submit">Find orders</button>
+  {% if order_query or period %}<a href="{% url 'orders' %}">Clear filters</a>{% endif %}
+</form>
+{% if order_query or period %}<p class="shop-back">Matching orders · {{ page.paginator.count }}</p>{% endif %}
+<div class="order-list">
+  {% for order in page %}
+    <article class="shop-panel order-card">
+      <details {% if forloop.first %}open{% endif %}>
+        <summary><span><strong>Order #{{ order.pk }}</strong><small>{{ order.created_at|date:"j M Y" }}</small></span><strong>€{{ order.total }}</strong></summary>
+        <ul class="order-items">
+          {% for item in order.items.all %}
+            <li>
+              <span><span aria-hidden="true">{{ item.emoji }}</span>
+                {% if item.product_id %}<a href="{% url 'product_detail' item.product_id %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}
+                × {{ item.quantity }}
+              </span>
+              <strong>€{{ item.subtotal }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+      <form action="{% url 'reorder' order.pk %}" method="post" class="reorder-form">
+        {% csrf_token %}
+        <button class="btn btn-small shop-secondary" type="submit" aria-label="Add available items from order {{ order.pk }} to cart">Reorder</button>
+        <a class="btn btn-small shop-secondary" href="{% url 'order_receipt' order.pk %}">View receipt</a>
+        <small>Available items go to your cart at today’s prices.</small>
+      </form>
+    </article>
+  {% empty %}
+    <div class="empty-panel">
+      <p>{% if order_query or period %}No orders match these filters.{% else %}You haven’t placed any orders yet.{% endif %}</p>
+      <a class="btn shop-primary" href="{% url 'home' %}">Start shopping</a>
+    </div>
+  {% endfor %}
+</div>
+{% if page.has_other_pages %}
+  <nav class="pagination" aria-label="Order pages">
+    {% if page.has_previous %}<a class="chip" href="?page={{ page.previous_page_number }}&amp;q={{ order_query|urlencode }}&amp;period={{ period|urlencode }}">Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="chip" href="?page={{ page.next_page_number }}&amp;q={{ order_query|urlencode }}&amp;period={{ period|urlencode }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

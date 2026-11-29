@@ -1,0 +1,42 @@
+{% extends "store/community/shell.html" %}
+{% block title %}{{ thread.title }} · Mango Shop Forum{% endblock %}
+{% block community_content %}
+<p class="shop-back"><a href="{% url 'forum' %}">← Back to the forum</a></p>
+<article class="shop-panel community-reading">
+  <p class="community-meta">{{ thread.get_topic_display }}{% if thread.pinned %} · Pinned{% endif %}{% if thread.locked %} · Closed{% endif %}</p>
+  <h1>{{ thread.title }}</h1>
+  <p class="community-meta">{% if thread.author %}{{ thread.author.get_username }}{% else %}Community{% endif %} · <time datetime="{{ thread.created_at|date:'c' }}">{{ thread.created_at|date:"j M Y, H:i" }}</time></p>
+  <div class="community-prose">{{ thread.body|linebreaks }}</div>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'forum_bookmark' thread.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="intent" value="{% if bookmarked %}remove{% else %}save{% endif %}">
+      <button class="btn shop-secondary" type="submit" {% if bookmarked %}aria-pressed="true"{% endif %}>{% if bookmarked %}Remove bookmark{% else %}Save thread{% endif %}</button>
+    </form>
+  {% endif %}
+</article>
+<section class="shop-section community-thread" aria-labelledby="thread-replies">
+  <h2 class="section-title" id="thread-replies">{{ page.paginator.count }} repl{{ page.paginator.count|pluralize:"y,ies" }}</h2>
+  <div class="thread-list">
+    {% for reply in page %}
+      <article class="shop-panel reply-card" id="reply-{{ reply.pk }}">
+        <p class="community-meta"><strong>{% if reply.author %}{{ reply.author.get_username }}{% else %}Former member{% endif %}</strong> · <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:"j M Y, H:i" }}</time></p>
+        <div class="community-prose">{{ reply.body|linebreaks }}</div>
+        {% include "store/community/helpful.html" with kind="reply" identifier=reply.pk helpful=reply %}
+      </article>
+    {% empty %}<p class="shop-panel">There are no replies yet.</p>{% endfor %}
+  </div>
+  {% include "store/community/pagination.html" %}
+  {% if thread.locked %}
+    <p class="shop-panel reply-box">This discussion is closed to new replies.</p>
+  {% elif user.is_authenticated %}
+    <form class="shop-panel community-form reply-box" method="post" action="{% url 'forum_reply' thread.pk %}{% if page.number > 1 %}?page={{ page.number }}{% endif %}">
+      {% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      <button class="btn shop-primary" type="submit">Post reply</button>
+    </form>
+  {% else %}
+    <p class="shop-panel reply-box"><a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a> to reply or save this thread.</p>
+  {% endif %}
+</section>
+{% endblock %}

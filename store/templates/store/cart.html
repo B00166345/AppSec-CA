@@ -1,31 +1,78 @@
 {% extends "store/base.html" %}
 {% block title %}Your cart · MangoShop{% endblock %}
 {% block content %}
-<h1 class="page-title">🛒 Your cart</h1>
+<h1 class="page-title" data-cart-page>🛒 Your cart</h1>
 {% if items %}
-  <div class="cart-list">
-    {% for item in items %}
-      <div class="cart-row">
-        <span class="cart-emoji">{{ item.product.emoji }}</span>
-        <div class="cart-name">
-          <strong>{{ item.product.name }}</strong>
-          <span>€{{ item.product.price }} × {{ item.qty }}</span>
+  <div class="cart-layout">
+    <div class="cart-list">
+      {% for item in items %}
+        <div class="cart-row shopping-cart-row">
+          <span class="cart-emoji" aria-hidden="true">{{ item.product.emoji }}</span>
+          <div class="cart-name">
+            <a href="{% url 'product_detail' item.product.pk %}"><strong>{{ item.product.name }}</strong></a>
+            <span>€{{ item.product.current_price }} each</span>
+            {% if item.qty > item.product.stock %}<span class="cart-warning">Only {{ item.product.stock }} available</span>{% endif %}
+          </div>
+          {% if item.product.stock %}
+            <form class="quantity-form" action="{% url 'cart_quantity' item.product.pk %}" method="post">
+              {% csrf_token %}
+              <label class="screen-reader-only" for="quantity-{{ item.product.pk }}">Quantity for {{ item.product.name }}</label>
+              <button class="step-button" hidden type="button" data-step="-1" aria-label="Decrease quantity for {{ item.product.name }}">−</button>
+              <input id="quantity-{{ item.product.pk }}" type="number" name="quantity" value="{{ item.qty }}" min="1" max="{{ item.product.stock }}" required>
+              <button class="step-button" hidden type="button" data-step="1" aria-label="Increase quantity for {{ item.product.name }}">+</button>
+              <button class="btn btn-small shop-secondary" type="submit">Update</button>
+            </form>
+          {% else %}
+            <span class="availability">Out of stock</span>
+          {% endif %}
+          <span class="price">€{{ item.subtotal }}</span>
+          <form action="{% url 'cart_save_for_later' item.product.pk %}" method="post">
+            {% csrf_token %}
+            <button class="btn btn-small shop-secondary" type="submit" aria-label="Save {{ item.product.name }} for later">Save for later</button>
+          </form>
+          <form action="{% url 'cart_remove' item.product.pk %}" method="post">
+            {% csrf_token %}
+            <button class="btn btn-small shop-secondary" type="submit" aria-label="Remove {{ item.product.name }} from cart">Remove</button>
+          </form>
         </div>
-        <span class="price">€{{ item.subtotal }}</span>
-        <a class="remove" href="{% url 'cart_remove' item.product.pk %}" title="Remove">✕</a>
-      </div>
-    {% endfor %}
+      {% endfor %}
+    </div>
+    <aside class="shop-panel cart-summary" aria-labelledby="cart-summary-title">
+      <h2 class="section-title" id="cart-summary-title">Order summary</h2>
+      <div class="cart-total"><span>Total</span><strong class="price">€{{ total }}</strong></div>
+      {% if checkout_ready %}
+        {% if not user.is_authenticated %}
+          <p><a href="{% url 'login' %}?next={% url 'cart' %}">Log in</a> to save this purchase to your order history.</p>
+        {% endif %}
+        <form action="{% url 'checkout' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
+          <button class="btn btn-wide shop-primary" type="submit">{% if user.is_authenticated %}Place order{% else %}Check out as guest{% endif %}</button>
+        </form>
+      {% else %}
+        <p>Update or remove unavailable items to check out.</p>
+      {% endif %}
+      <a class="continue-shopping" href="{% url 'home' %}">Continue shopping</a>
+    </aside>
   </div>
-  <div class="cart-total">
-    <span>Total</span>
-    <span class="price price-big">€{{ total }}</span>
-  </div>
-  <a class="btn btn-wide" href="{% url 'checkout' %}">Checkout 💳</a>
 {% else %}
   <div class="empty-panel">
-    <p class="empty-emoji">🧺</p>
+    <p class="empty-emoji" aria-hidden="true">🧺</p>
     <p>Your cart is empty.</p>
-    <a class="btn" href="{% url 'home' %}">Start shopping</a>
+    <a class="btn shop-primary" href="{% url 'home' %}">Start shopping</a>
   </div>
+{% endif %}
+{% if saved_products %}
+  <section class="shop-section" aria-labelledby="saved-products-heading" data-saved-section>
+    <div class="shop-section-heading">
+      <h2 class="section-title" id="saved-products-heading">From your wishlist</h2>
+      <a href="{% url 'wishlist' %}">View wishlist</a>
+    </div>
+    <div class="grid" data-saved-grid>
+      {% for product in saved_products %}
+        {% include "store/partials/product_card.html" %}
+      {% endfor %}
+    </div>
+  </section>
 {% endif %}
 {% endblock %}

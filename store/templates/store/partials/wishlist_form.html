@@ -1,0 +1,8 @@
+<form action="{% url 'wishlist_toggle' product.pk %}" method="post" class="wishlist-form" data-wishlist-form="{{ product.pk }}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <input type="hidden" name="intent" value="{% if product.pk in wishlist_ids %}remove{% else %}save{% endif %}">
+  <button class="btn btn-small shop-secondary" type="submit" aria-label="Wishlist for {{ product.name }}" aria-pressed="{% if product.pk in wishlist_ids %}true{% else %}false{% endif %}">
+    <span data-wishlist-label>{% if product.pk in wishlist_ids %}Saved{% else %}Save to wishlist{% endif %}</span>
+  </button>
+</form>

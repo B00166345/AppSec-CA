@@ -1,0 +1,4 @@
+<span class="shop-price">
+  {% if product.on_sale %}<del><span class="screen-reader-only">Original price </span>€{{ product.price }}</del>{% endif %}
+  <span class="price">{% if product.on_sale %}<span class="screen-reader-only">Sale price </span>{% endif %}€{{ product.current_price }}</span>
+</span>

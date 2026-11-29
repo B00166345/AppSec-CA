@@ -69,3 +69,5 @@ LOGOUT_REDIRECT_URL = "home"
 
 # Password reset emails are printed to the console in development.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+CSRF_FAILURE_VIEW = "store.api.csrf_failure"

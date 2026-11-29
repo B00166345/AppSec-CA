@@ -1,0 +1,17 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block extra_scripts %}
+<link rel="stylesheet" href="{% static 'store/gift-studio.css' %}">
+<script src="{% static 'store/gift-studio.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="gift-studio">
+  <nav class="gift-nav" aria-label="Gift Studio tools">
+    <a class="gift-home" href="{% url 'gift_studio:index' %}" {% if request.resolver_match.url_name == 'index' %}aria-current="page"{% endif %}>Gift Studio</a>
+    <a href="{% url 'gift_studio:finder' %}" {% if request.resolver_match.url_name == 'finder' %}aria-current="page"{% endif %}>Gift finder</a>
+    <a href="{% url 'gift_studio:bundle' %}" {% if request.resolver_match.url_name == 'bundle' %}aria-current="page"{% endif %}>Bundle builder</a>
+    <a href="{% url 'gift_studio:note' %}" {% if request.resolver_match.url_name == 'note' %}aria-current="page"{% endif %}>Gift-note designer</a>
+  </nav>
+  {% block studio %}{% endblock %}
+</div>
+{% endblock %}

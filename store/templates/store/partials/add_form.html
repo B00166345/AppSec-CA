@@ -1,0 +1,6 @@
+<form action="{% url 'cart_add' product.pk %}" method="post" class="inline-form" data-cart-add>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url|default:request.get_full_path }}">
+  <button class="btn {% if small %}btn-small{% endif %} shop-primary" type="submit" aria-label="Add {{ product.name }} to cart">Add to cart</button>
+  <p class="cart-inline-feedback" data-cart-feedback hidden></p>
+</form>
