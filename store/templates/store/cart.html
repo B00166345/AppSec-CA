@@ -1,0 +1,31 @@
+{% extends "store/base.html" %}
+{% block title %}Your cart · MangoShop{% endblock %}
+{% block content %}
+<h1 class="page-title">🛒 Your cart</h1>
+{% if items %}
+  <div class="cart-list">
+    {% for item in items %}
+      <div class="cart-row">
+        <span class="cart-emoji">{{ item.product.emoji }}</span>
+        <div class="cart-name">
+          <strong>{{ item.product.name }}</strong>
+          <span>€{{ item.product.price }} × {{ item.qty }}</span>
+        </div>
+        <span class="price">€{{ item.subtotal }}</span>
+        <a class="remove" href="{% url 'cart_remove' item.product.pk %}" title="Remove">✕</a>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="cart-total">
+    <span>Total</span>
+    <span class="price price-big">€{{ total }}</span>
+  </div>
+  <a class="btn btn-wide" href="{% url 'checkout' %}">Checkout 💳</a>
+{% else %}
+  <div class="empty-panel">
+    <p class="empty-emoji">🧺</p>
+    <p>Your cart is empty.</p>
+    <a class="btn" href="{% url 'home' %}">Start shopping</a>
+  </div>
+{% endif %}
+{% endblock %}

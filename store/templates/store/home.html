@@ -1,0 +1,38 @@
+{% extends "store/base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Find your next <em>favorite</em> thing ✨</h1>
+  <p>A tiny shop with lovely products and friendly prices.</p>
+</section>
+
+<div class="chips">
+  <a class="chip {% if not category %}active{% endif %}" href="{% url 'home' %}{% if query %}?q={{ query }}{% endif %}">All</a>
+  {% for value, label in categories %}
+    <a class="chip {% if category == value %}active{% endif %}"
+       href="?category={{ value }}{% if query %}&q={{ query }}{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if query %}
+  <p class="result-note">Results for “<strong>{{ query }}</strong>” — {{ products|length }} found</p>
+{% endif %}
+
+<div class="grid">
+  {% for product in products %}
+    <div class="card">
+      <a href="{% url 'product_detail' product.pk %}" class="card-emoji">{{ product.emoji }}</a>
+      <div class="card-body">
+        <span class="card-cat">{{ product.get_category_display }}</span>
+        <h3><a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></h3>
+        <p class="card-desc">{{ product.description|truncatewords:12 }}</p>
+        <div class="card-foot">
+          <span class="price">€{{ product.price }}</span>
+          <a class="btn btn-small" href="{% url 'cart_add' product.pk %}">Add to cart</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <p class="empty">Nothing found — try a different search 🌱</p>
+  {% endfor %}
+</div>
+{% endblock %}

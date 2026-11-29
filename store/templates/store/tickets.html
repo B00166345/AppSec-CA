@@ -1,0 +1,35 @@
+{% extends "store/base.html" %}
+{% block title %}Support tickets · MangoShop{% endblock %}
+{% block content %}
+<h1 class="page-title">🎫 Support tickets</h1>
+<div class="two-col">
+  <div class="auth-card">
+    <h2>Open a new ticket</h2>
+    <form method="post">{% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          <label>{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-wide" type="submit">Send ticket</button>
+    </form>
+  </div>
+  <div>
+    <h2 class="section-title">Your tickets</h2>
+    {% for ticket in tickets %}
+      <div class="ticket">
+        <div class="ticket-head">
+          <strong>#{{ ticket.pk }} {{ ticket.subject }}</strong>
+          <span class="status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+        </div>
+        <p>{{ ticket.message }}</p>
+        <p class="muted">{{ ticket.created_at|date:"d M Y, H:i" }}</p>
+      </div>
+    {% empty %}
+      <p class="muted">No tickets yet — we're here if you need us 💌</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

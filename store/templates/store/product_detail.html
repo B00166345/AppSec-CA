@@ -1,0 +1,15 @@
+{% extends "store/base.html" %}
+{% block title %}{{ product.name }} · MangoShop{% endblock %}
+{% block content %}
+<div class="detail">
+  <div class="detail-emoji">{{ product.emoji }}</div>
+  <div class="detail-info">
+    <span class="card-cat">{{ product.get_category_display }}</span>
+    <h1>{{ product.name }}</h1>
+    <p>{{ product.description }}</p>
+    <p class="price price-big">€{{ product.price }}</p>
+    <p class="stock">{% if product.stock > 0 %}✅ In stock ({{ product.stock }} left){% else %}❌ Out of stock{% endif %}</p>
+    <a class="btn" href="{% url 'cart_add' product.pk %}">Add to cart 🛒</a>
+  </div>
+</div>
+{% endblock %}
