@@ -375,10 +375,10 @@ function page_cart(): void {
 function page_checkout(): void {
     if(!user()) {
         notice('Please sign in or create an account to finish your order.','error');
-        go('?page=login&next=checkout');
+        redirect('?page=login&next=checkout');
 
     }
-    if(empty($_SESSION['cart']))go('?page=cart');
+    if(empty($_SESSION['cart']))redirect('?page=cart');
     $total=0;
     foreach($_SESSION['cart'] as $id=>$q) {
         $s=db()->prepare('SELECT price FROM products WHERE id=?');

@@ -62,12 +62,12 @@ function action(): void {
         $s->execute([$id]);
         if(!$s->fetchColumn()) {
             notice('That item is not available.','error');
-            go('?page=shop');
+            redirect('?page=shop');
 
         }
         $_SESSION['cart'][$id]=min(10,($_SESSION['cart'][$id]??0)+$qty);
         notice('A good choice. Added to your bag.');
-        go('?page=cart');
+        redirect('?page=cart');
 
     case 'cart_update':
         $id=(int)($_POST['id']??0);
@@ -75,7 +75,7 @@ function action(): void {
         if($qty)$_SESSION['cart'][$id]=$qty;
         else unset($_SESSION['cart'][$id]);
         notice('Your bag has been updated.');
-        go('?page=cart');
+        redirect('?page=cart');
 
     case 'login':
         $s=db()->prepare('SELECT * FROM users WHERE email=?');
@@ -85,11 +85,11 @@ function action(): void {
             session_regenerate_id(true);
             $_SESSION['uid']=$u['id'];
             notice('Welcome back, '.$u['name'].'.');
-            go(($_GET['next']??'')==='checkout'?'?page=checkout':'?page=account');
+            redirect(($_GET['next']??'')==='checkout'?'?page=checkout':'?page=account');
 
         }
         notice('Those details do not match an account. Please try again.','error');
-        go('?page=login');
+        redirect('?page=login');
 
     case 'register':
         $name=trim((string)($_POST['name']??''));
@@ -97,7 +97,7 @@ function action(): void {
         $pw=(string)($_POST['password']??'');
         if(!$name||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($pw)<8) {
             notice('Enter a valid name and email, and a password of at least 8 characters.','error');
-            go('?page=register');
+            redirect('?page=register');
 
         }
         try {
@@ -107,19 +107,19 @@ function action(): void {
         }
         catch(PDOException $e) {
             notice('That email is already registered. Try signing in instead.','error');
-            go('?page=register');
+            redirect('?page=register');
 
         }
         session_regenerate_id(true);
         $_SESSION['uid']=(int)db()->lastInsertId();
         notice('Welcome to North / Form, '.$name.'.');
-        go('?page=account');
+        redirect('?page=account');
 
     case 'logout':
         $_SESSION=[];
         session_regenerate_id(true);
         notice('You have signed out. See you soon.');
-        go('?');
+        redirect('?');
 
     case 'forgot':
         $email=strtolower(trim((string)($_POST['email']??'')));
@@ -133,7 +133,7 @@ function action(): void {
 
         }
         notice('If an account exists for that address, a reset link is ready.');
-        go('?page=forgot');
+        redirect('?page=forgot');
 
     case 'reset':
         $token=(string)($_POST['token']??'');
@@ -141,7 +141,7 @@ function action(): void {
         $confirm=(string)($_POST['confirm']??'');
         if(strlen($pw)<8||$pw!==$confirm) {
             notice('Passwords must match and be at least 8 characters.','error');
-            go('?page=reset&token='.urlencode($token));
+            redirect('?page=reset&token='.urlencode($token));
 
         }
         $s=db()->prepare('SELECT email FROM resets WHERE token=? AND expires>?');
@@ -149,7 +149,7 @@ function action(): void {
         $email=$s->fetchColumn();
         if(!$email) {
             notice('That reset link has expired. Request a new one.','error');
-            go('?page=forgot');
+            redirect('?page=forgot');
 
         }
         $s=db()->prepare('UPDATE users SET password=? WHERE email=?');
@@ -158,7 +158,7 @@ function action(): void {
         $s->execute([$email]);
         unset($_SESSION['demo_reset']);
         notice('Password updated. You can sign in now.');
-        go('?page=login');
+        redirect('?page=login');
 
     case 'profile':
         $u=require_login();
@@ -166,13 +166,13 @@ function action(): void {
         $bio=trim((string)($_POST['bio']??''));
         if(!$name) {
             notice('Name cannot be empty.','error');
-            go('?page=account');
+            redirect('?page=account');
 
         }
         $s=db()->prepare('UPDATE users SET name=?,bio=? WHERE id=?');
         $s->execute([$name,$bio,$u['id']]);
         notice('Your profile has been updated.');
-        go('?page=account');
+        redirect('?page=account');
 
     case 'comment':
         $u=require_login();
@@ -182,13 +182,13 @@ function action(): void {
         $check->execute([$article]);
         if(!$check->fetchColumn()||$body===''||strlen($body)>1000) {
             notice('Check your note and try again.','error');
-            go('?page=journal');
+            redirect('?page=journal');
 
         }
         $s=db()->prepare('INSERT INTO comments(article_id,user_id,body) VALUES(?,?,?)');
         $s->execute([$article,$u['id'],$body]);
         notice('Your note is part of the conversation.');
-        go('?page=article&id='.$article);
+        redirect('?page=article&id='.$article);
 
     case 'comment_delete':
         $u=require_login();
@@ -204,7 +204,7 @@ function action(): void {
 
         }
         notice($s->rowCount()?'The note was removed.':'You cannot remove that note.','error');
-        go($u['role']==='admin'?'?page=admin#comments':'?page=article&id='.(int)($_POST['article_id']??1));
+        redirect($u['role']==='admin'?'?page=admin#comments':'?page=article&id='.(int)($_POST['article_id']??1));
 
     case 'place_order':
         $u=require_login();
@@ -222,20 +222,20 @@ function action(): void {
             }
 
         }
-        if(!$lines)go('?page=cart');
+        if(!$lines)redirect('?page=cart');
         $address=trim((string)($_POST['address']??''));
         $city=trim((string)($_POST['city']??''));
         $postal=trim((string)($_POST['postal']??''));
         if(!$address||!$city||!$postal) {
             notice('Complete the delivery address before placing the order.','error');
-            go('?page=checkout');
+            redirect('?page=checkout');
 
         }
         $s=db()->prepare('INSERT INTO orders(user_id,items,total,address) VALUES(?,?,?,?)');
         $s->execute([$u['id'],implode("\n",$lines),$total,$address."\n".$city." ".$postal]);
         unset($_SESSION['cart']);
         notice('Order received. This demo checkout did not charge a payment method.');
-        go('?page=account');
+        redirect('?page=account');
 
     case 'order_cancel':
         $u=require_login();
@@ -243,7 +243,7 @@ function action(): void {
         $s=db()->prepare("UPDATE orders SET status='Cancelled' WHERE id=? AND user_id=? AND status='Processing'");
         $s->execute([$id,$u['id']]);
         notice($s->rowCount()?'Your order was cancelled.':'That order cannot be cancelled.','error');
-        go('?page=account#orders');
+        redirect('?page=account#orders');
 
     case 'product_save':
         require_admin();
@@ -251,7 +251,7 @@ function action(): void {
         $d=[trim((string)($_POST['name']??'')),trim((string)($_POST['category']??'')),(float)($_POST['price']??0),trim((string)($_POST['description']??'')),trim((string)($_POST['image']??'')),max(0,(int)($_POST['stock']??0)),(int)($_POST['featured']??0)];
         if(!$d[0]||!$d[1]||$d[2]<=0||!filter_var($d[4],FILTER_VALIDATE_URL)) {
             notice('Check product name, category, price and image URL.','error');
-            go('?page=admin');
+            redirect('?page=admin');
 
         }
         if($id) {
@@ -265,14 +265,14 @@ function action(): void {
 
         }
         notice($id?'Product updated.':'Product created.');
-        go('?page=admin');
+        redirect('?page=admin');
 
     case 'product_delete':
         require_admin();
         $s=db()->prepare('DELETE FROM products WHERE id=?');
         $s->execute([(int)($_POST['id']??0)]);
         notice('Product removed.');
-        go('?page=admin');
+        redirect('?page=admin');
 
     case 'article_save':
         require_admin();
@@ -280,7 +280,7 @@ function action(): void {
         $d=[trim((string)($_POST['title']??'')),trim((string)($_POST['category']??'')),trim((string)($_POST['excerpt']??'')),trim((string)($_POST['body']??'')),trim((string)($_POST['author']??'')),max(1,min(90,(int)($_POST['minutes']??5)))];
         if(!$d[0]||!$d[1]||!$d[2]||!$d[3]||!$d[4]) {
             notice('Complete all article fields.','error');
-            go('?page=admin');
+            redirect('?page=admin');
 
         }
         if($id) {
@@ -294,7 +294,7 @@ function action(): void {
 
         }
         notice($id?'Article updated.':'Article published.');
-        go('?page=admin');
+        redirect('?page=admin');
 
     case 'article_delete':
         require_admin();
@@ -304,7 +304,7 @@ function action(): void {
         $s=db()->prepare('DELETE FROM articles WHERE id=?');
         $s->execute([$id]);
         notice('Article and its comments removed.');
-        go('?page=admin');
+        redirect('?page=admin');
 
     case 'admin_setup':
         $u=require_login();
@@ -321,11 +321,11 @@ function action(): void {
         session_regenerate_id(true);
         $_SESSION['uid']=$u['id'];
         notice('Administrator access enabled.');
-        go('?page=admin');
+        redirect('?page=admin');
 
     case 'subscribe':
         notice('You are on the list. We’ll write only when there is something worth saying.');
-        go('?');
+        redirect('?');
 
 default:page_not_found();
 

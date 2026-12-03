@@ -116,7 +116,7 @@ function verify_csrf(): void {
 
 }
 
-function go(string $url): never {
+function redirect(string $url): never {
     header('Location: '.$url);
     exit;
 
