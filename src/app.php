@@ -289,7 +289,7 @@ function product_card(array $p): void {
 <?php
 }
 
-<?php
+
 require __DIR__ . '/pages.php';
 
 require __DIR__ . '/admin.php';
