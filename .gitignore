@@ -1,1 +1,3 @@
-/.venv
+/storage/*.sqlite
+/storage/*.sqlite-shm
+/storage/*.sqlite-wal

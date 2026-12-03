@@ -1,7 +1,0 @@
-{
-  "name": "mangoshop",
-  "private": true,
-  "scripts": {
-    "dev": "python manage.py runserver"
-  }
-}

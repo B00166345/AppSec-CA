@@ -1,5 +1,0 @@
-<article class="shop-panel article-card{% if post.featured %} featured-article{% endif %}">
-  <p class="community-meta">{{ post.get_category_display }} · <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j M Y" }}</time></p>
-  <h3><a href="{% url 'blog_article' post.slug %}">{{ post.title }}</a></h3>
-  <p>{{ post.summary }}</p>
-</article>
