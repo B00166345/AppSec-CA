@@ -328,7 +328,7 @@ function page_cart(): void {
 <label>QTY <input type="number" min="0" max="10" name="qty" value="<?=$p['qty']?>
 ">
 </label>
-<button class="remove-link">Remove</button>
+<button class="remove-link" name="remove" value="1">Remove</button>
 </form>
 </div>
 <b>
@@ -454,8 +454,8 @@ function page_login(): void {
 </label>
 <label>Email address<input type="email" name="email" autocomplete="email" required>
 </label>
-<label>Password<input type="password" name="password" minlength="8" autocomplete="new-password" required>
-<small>At least 8 characters.</small>
+<label>Password<input type="password" name="password" minlength="12" maxlength="64" autocomplete="new-password" required>
+<small>12 to 64 characters.</small>
 </label>
 <button class="button dark full">Create account ↗</button>
 </form>
@@ -536,8 +536,9 @@ function page_forgot(): void {
 
 function page_reset(): void {
     $token=(string)($_GET['token']??'');
+    $tokenHash=preg_match('/\A[a-f0-9]{64}\z/i',$token)?hash('sha256',$token):'';
     $s=db()->prepare('SELECT email FROM resets WHERE token=? AND expires>?');
-    $s->execute([$token,time()]);
+    $s->execute([$tokenHash,time()]);
     $email=$s->fetchColumn();
     ob_start();
     ?>
@@ -552,9 +553,10 @@ function page_reset(): void {
 ">
 <input type="hidden" name="token" value="<?=h($token)?>
 ">
-<label>New password<input type="password" name="password" minlength="8" required>
+<label>New password<input type="password" name="password" minlength="12" maxlength="64" required>
+<small>12 to 64 characters.</small>
 </label>
-<label>Confirm password<input type="password" name="confirm" minlength="8" required>
+<label>Confirm password<input type="password" name="confirm" minlength="12" maxlength="64" required>
 </label>
 <button class="button dark full">Update password ↗</button>
 </form>
@@ -643,7 +645,7 @@ function page_account(): void {
 </p>
 </div>
 </section>
-<?php if(getenv('ADMIN_EMAIL')&&getenv('ADMIN_SETUP_KEY')&&$u['role']!=='admin'):?>
+<?php if(admin_setup_available()&&$u['role']!=='admin'):?>
 <section class="admin-setup-card">
 <span class="eyebrow">LOCAL ADMIN SETUP</span>
 <p>This account matches the configured administrator email.</p>

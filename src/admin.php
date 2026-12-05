@@ -30,6 +30,7 @@ ob_start();
 <form method="post" action="?action=product_save">
 <input type="hidden" name="csrf" value="<?=csrf()?>
 ">
+<?php admin_reauth_field();?>
 <label>Name<input name="name" required maxlength="120">
 </label>
 <div class="form-row">
@@ -63,6 +64,7 @@ ob_start();
 <form method="post" action="?action=article_save">
 <input type="hidden" name="csrf" value="<?=csrf()?>
 ">
+<?php admin_reauth_field();?>
 <label>Title<input name="title" required maxlength="180">
 </label>
 <div class="form-row">
@@ -94,6 +96,7 @@ ob_start();
 <form class="admin-row" method="post" action="?action=product_save">
 <input type="hidden" name="csrf" value="<?=csrf()?>
 ">
+<?php admin_reauth_field();?>
 <input type="hidden" name="id" value="<?=$p['id']?>
 ">
 <label>Name<input name="name" value="<?=h($p['name'])?>
@@ -138,6 +141,7 @@ ob_start();
 <form class="admin-row article-admin-row" method="post" action="?action=article_save">
 <input type="hidden" name="csrf" value="<?=csrf()?>
 ">
+<?php admin_reauth_field();?>
 <input type="hidden" name="id" value="<?=$a['id']?>
 ">
 <label>Title<input name="title" value="<?=h($a['title'])?>
@@ -193,6 +197,7 @@ ob_start();
 <form method="post" action="?action=comment_delete">
 <input type="hidden" name="csrf" value="<?=csrf()?>
 ">
+<?php admin_reauth_field();?>
 <input type="hidden" name="id" value="<?=$c['id']?>
 ">
 <button class="remove-button">Remove note</button>

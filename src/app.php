@@ -4,6 +4,19 @@ declare(strict_types=1);
 const APP_NAME = 'NORTH / FORM';
 
 const DB_FILE = __DIR__ . '/../storage/northform.sqlite';
+const LOGIN_WINDOW_SECONDS = 900;
+const LOGIN_LOCK_SECONDS = 900;
+const ADMIN_REAUTH_SECONDS = 600;
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Lax',
+        'path' => '/',
+    ]);
+    session_start();
+}
 
 function db(): PDO {
      static $pdo;
@@ -19,7 +32,7 @@ function db(): PDO {
 
 function schema(PDO $p): void {
 
-$p->exec("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'customer',bio TEXT DEFAULT 'Thoughtful things, chosen well.',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+$p->exec("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'customer',bio TEXT DEFAULT 'Thoughtful things, chosen well.',auth_version INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 
 $p->exec('CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,category TEXT NOT NULL,price REAL NOT NULL,description TEXT NOT NULL,image TEXT NOT NULL,stock INTEGER NOT NULL DEFAULT 20,featured INTEGER NOT NULL DEFAULT 0)');
 
@@ -30,6 +43,24 @@ $p->exec('CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREME
 $p->exec("CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL REFERENCES users(id),items TEXT NOT NULL,total REAL NOT NULL,status TEXT NOT NULL DEFAULT 'Processing',address TEXT DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 
 $p->exec('CREATE TABLE IF NOT EXISTS resets(email TEXT PRIMARY KEY,token TEXT NOT NULL,expires INTEGER NOT NULL)');
+$p->exec('CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,email TEXT NOT NULL,ip TEXT NOT NULL,attempted_at INTEGER NOT NULL,success INTEGER NOT NULL,reason TEXT NOT NULL,counts_toward_lock INTEGER NOT NULL DEFAULT 0)');
+$p->exec('CREATE TABLE IF NOT EXISTS login_locks(email TEXT PRIMARY KEY,locked_until INTEGER NOT NULL)');
+$p->exec('CREATE TABLE IF NOT EXISTS security_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_type TEXT NOT NULL,user_id INTEGER,ip TEXT NOT NULL,detail TEXT NOT NULL,created_at INTEGER NOT NULL)');
+$p->exec('CREATE TABLE IF NOT EXISTS app_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT NOT NULL)');
+
+$cols=array_column($p->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+if(!in_array('auth_version',$cols,true)) $p->exec('ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 1');
+
+if(!$p->query("SELECT 1 FROM app_settings WHERE setting_key='dummy_password_hash'")->fetchColumn()) {
+    $dummy=$p->prepare("INSERT INTO app_settings(setting_key,setting_value) VALUES('dummy_password_hash',?)");
+    $dummy->execute([password_hash_value(bin2hex(random_bytes(32)))]);
+}
+
+if(!$p->query("SELECT 1 FROM app_settings WHERE setting_key='reset_token_hash_migration'")->fetchColumn()) {
+    // Discard legacy plaintext reset tokens once; all newly issued tokens are SHA-256 digests.
+    $p->exec('DELETE FROM resets');
+    $p->exec("INSERT INTO app_settings(setting_key,setting_value) VALUES('reset_token_hash_migration','complete')");
+}
 
 $cols=array_column($p->query('PRAGMA table_info(users)')->fetchAll(), 'name');
      if(!in_array('role',$cols,true)) $p->exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'");
@@ -67,9 +98,17 @@ function money(float $v): string {
 
 function user(): ?array {
     if(empty($_SESSION['uid']))return null;
-    $q=db()->prepare('SELECT id,name,email,bio,role,created_at FROM users WHERE id=?');
+    $q=db()->prepare('SELECT id,name,email,bio,role,auth_version,created_at FROM users WHERE id=?');
     $q->execute([$_SESSION['uid']]);
-    return $q->fetch()?:null;
+    $u=$q->fetch();
+    if(!$u||(int)($_SESSION['auth_version']??0)!==(int)$u['auth_version']) {
+        unset($_SESSION['uid'],$_SESSION['auth_version'],$_SESSION['admin_reauth_at']);
+        rotate_csrf();
+        session_regenerate_id(true);
+        notice('Your session has ended. Please sign in again.','error');
+        return null;
+    }
+    return $u;
 
 }
 
@@ -93,6 +132,7 @@ function require_login(): array {
 function require_admin(): array {
      $u=require_login();
      if($u['role']!=='admin') {
+        log_security_event('admin_access_denied',(int)$u['id'],'Account lacks the admin role.');
         http_response_code(403);
         exit('Administrator access required.');
 
@@ -107,6 +147,10 @@ function csrf(): string {
 
 }
 
+function rotate_csrf(): void {
+    $_SESSION['csrf']=bin2hex(random_bytes(24));
+}
+
 function verify_csrf(): void {
     if(!hash_equals(csrf(),(string)($_POST['csrf']??''))) {
         http_response_code(419);
@@ -114,6 +158,97 @@ function verify_csrf(): void {
 
     }
 
+}
+
+function password_algorithm(): string|int {
+    return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+}
+
+function password_hash_value(string $password): string {
+    $algorithm=password_algorithm();
+    $hash=password_hash($password,$algorithm,password_hash_options());
+    if($hash===false) throw new RuntimeException('Password hashing is unavailable.');
+    return $hash;
+}
+
+function password_hash_options(): array {
+    return password_algorithm()===PASSWORD_BCRYPT?['cost'=>12]:[];
+}
+
+function password_character_count(string $password): int {
+    $matched=preg_match_all('/./us',$password,$characters);
+    return $matched===false?-1:$matched;
+}
+
+function password_is_valid(string $password): bool {
+    if(str_contains($password,"\0")) return false;
+    $length=password_character_count($password);
+    if($length<12||$length>64) return false;
+    // bcrypt processes at most 72 bytes; reject longer UTF-8 input if Argon2id is unavailable.
+    return password_algorithm()!==PASSWORD_BCRYPT||strlen($password)<=72;
+}
+
+function verify_password(string $password,string $hash): bool {
+    if(str_contains($password,"\0")) return false;
+    return password_verify($password,$hash);
+}
+
+function dummy_password_hash(): string {
+    $s=db()->prepare("SELECT setting_value FROM app_settings WHERE setting_key='dummy_password_hash'");
+    $s->execute();
+    return (string)$s->fetchColumn();
+}
+
+function client_ip(): string {
+    return substr((string)($_SERVER['REMOTE_ADDR']??'unknown'),0,64);
+}
+
+function log_security_event(string $type,?int $userId,string $detail): void {
+    $s=db()->prepare('INSERT INTO security_events(event_type,user_id,ip,detail,created_at) VALUES(?,?,?,?,?)');
+    $s->execute([$type,$userId,client_ip(),$detail,time()]);
+}
+
+function log_login_attempt(string $email,bool $success,string $reason,bool $countsTowardLock): void {
+    $s=db()->prepare('INSERT INTO login_attempts(email,ip,attempted_at,success,reason,counts_toward_lock) VALUES(?,?,?,?,?,?)');
+    $s->execute([$email,client_ip(),time(),$success?1:0,$reason,$countsTowardLock?1:0]);
+}
+
+function admin_reauth_required(): bool {
+    return empty($_SESSION['admin_reauth_at'])||time()-(int)$_SESSION['admin_reauth_at']>=ADMIN_REAUTH_SECONDS;
+}
+
+function admin_reauth_field(): void {
+    if(!admin_reauth_required()) return;
+    ?>
+<label>Confirm admin password<input type="password" name="admin_password" autocomplete="current-password" required><small>Required after 10 minutes.</small></label>
+<?php
+}
+
+function require_admin_reauth(): array {
+    $u=require_admin();
+    if(!admin_reauth_required()) return $u;
+    $s=db()->prepare('SELECT password FROM users WHERE id=?');
+    $s->execute([$u['id']]);
+    $hash=(string)$s->fetchColumn();
+    $entered=$_POST['admin_password']??'';
+    if(!is_string($entered)||!verify_password($entered,$hash)) {
+        log_security_event('admin_reauth_failed',(int)$u['id'],'Password confirmation was missing or incorrect.');
+        http_response_code(403);
+        exit('Admin password confirmation is required. Return to the admin desk, refresh the page, and try again.');
+    }
+    $_SESSION['admin_reauth_at']=time();
+    return $u;
+}
+
+function admin_setup_available(): bool {
+    if(!getenv('ADMIN_EMAIL')||strlen((string)getenv('ADMIN_SETUP_KEY'))<24) return false;
+    return (int)db()->query("SELECT COUNT(*) FROM users WHERE role='admin'")->fetchColumn()===0;
+}
+
+function parse_quantity(mixed $value,int $minimum,int $maximum): ?int {
+    if(!is_string($value)||!preg_match('/\A[0-9]+\z/',$value)||strlen($value)>3) return null;
+    $quantity=(int)$value;
+    return $quantity>=$minimum&&$quantity<=$maximum?$quantity:null;
 }
 
 function redirect(string $url): never {
@@ -289,6 +424,8 @@ function product_card(array $p): void {
 <?php
 }
 
+
+if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') verify_csrf();
 
 require __DIR__ . '/pages.php';
 
