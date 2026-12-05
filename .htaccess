@@ -1,9 +1,0 @@
-Options -Indexes
-RewriteEngine On
-RewriteRule ^api/health$ index.php?api=health [QSA,L]
-RewriteRule ^api/products$ index.php?api=products [QSA,L]
-RewriteRule ^api/articles$ index.php?api=articles [QSA,L]
-RewriteRule ^api/articles/([0-9]+)$ index.php?api=articles/$1 [QSA,L]
-<FilesMatch "^(README\.md|\.gitignore)$">
-  Require all denied
-</FilesMatch>
