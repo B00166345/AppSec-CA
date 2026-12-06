@@ -1,6 +1,15 @@
 Options -Indexes
 RewriteEngine On
 
+# Add browser-side protections when Apache's mod_headers is enabled.
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' https://images.unsplash.com data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
 # Keep application code, local data and dotfiles out of HTTP responses.
 RewriteRule ^(?:src|storage)(?:/|$) - [R=404,L,NC]
 RewriteRule (^|/)\. - [R=404,L]

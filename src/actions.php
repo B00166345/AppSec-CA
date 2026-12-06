@@ -110,7 +110,7 @@ function action(): void {
         $lockedUntil=(int)($lock->fetchColumn()?:0);
         if($lockedUntil>$now) {
             log_login_attempt($email,false,'locked',false);
-            notice('Those details do not match an account. Please try again.','error');
+            notice('This account is temporarily locked after too many failed sign-in attempts. Please try again in 15 minutes.','error');
             redirect('?page=login');
         }
         if($u&&$passwordMatches&&password_is_valid($password)) {
@@ -137,9 +137,12 @@ function action(): void {
         log_login_attempt($email,false,$needsPasswordReset?'password_policy':'invalid_credentials',true);
         $count=db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE email=? AND success=0 AND counts_toward_lock=1 AND attempted_at>?');
         $count->execute([$email,$now-LOGIN_WINDOW_SECONDS]);
-        if((int)$count->fetchColumn()>=5) {
+        $attemptCount=(int)$count->fetchColumn();
+        if($attemptCount>=5) {
             $s=db()->prepare('INSERT INTO login_locks(email,locked_until) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET locked_until=excluded.locked_until');
             $s->execute([$email,$now+LOGIN_LOCK_SECONDS]);
+            notice('Too many failed sign-in attempts. Please try again in 15 minutes.','error');
+            redirect('?page=login');
         }
         notice($needsPasswordReset?'Please reset your password before signing in.':'Those details do not match an account. Please try again.','error');
         redirect('?page=login');

@@ -774,8 +774,8 @@ function page_article(): void {
     ob_start();
     ?>
 <main class="article-page">
-<div class="article-cover" style="background-image:url('https://images.unsplash.com/<?=$photo?>
-?auto=format&fit=crop&w=1800&q=90')">
+<div class="article-cover">
+<img class="article-cover-image" src="https://images.unsplash.com/<?=$photo?>?auto=format&amp;fit=crop&amp;w=1800&amp;q=90" alt="" aria-hidden="true">
 <div>
 <span class="eyebrow">
 <?=h($a['category'])?>

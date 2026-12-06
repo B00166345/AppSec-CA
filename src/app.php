@@ -8,6 +8,9 @@ const LOGIN_WINDOW_SECONDS = 900;
 const LOGIN_LOCK_SECONDS = 900;
 const ADMIN_REAUTH_SECONDS = 600;
 
+// Do not advertise the PHP version in responses.
+header_remove('X-Powered-By');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params([
         'httponly' => true,
@@ -304,9 +307,6 @@ function layout(string $title,string $content): void {
  —
 <?=APP_NAME?>
 </title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="public/style.css">
 </head>
 <body>
